@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KrakenD API Gateway - Lazycat Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #0066cc;
+            --secondary-color: #00aaff;
+            --danger-color: #ff4444;
+            --success-color: #00cc66;
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: var(--bg-color);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        .lang-toggle {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: white;
+            color: var(--primary-color);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .lang-toggle:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .card h2 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+        }
+
+        .card h3 {
+            color: #555;
+            margin: 1.5rem 0 1rem;
+            font-size: 1.3rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .feature-item {
+            padding: 1rem;
+            background: #f9f9f9;
+            border-radius: var(--border-radius);
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s;
+        }
+
+        .feature-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .feature-item strong {
+            color: var(--primary-color);
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .command-block {
+            background: #2d2d2d;
+            color: #f8f8f8;
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .command-block code {
+            white-space: pre;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+
+        .info-table th,
+        .info-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .info-table th {
+            background-color: #f5f5f5;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .info-table tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .badge-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-primary {
+            display: inline-block;
+            background: var(--primary-color);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--border-radius);
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .steps {
+            counter-reset: step-counter;
+            list-style: none;
+        }
+
+        .steps li {
+            counter-increment: step-counter;
+            margin: 1.5rem 0;
+            padding-left: 3rem;
+            position: relative;
+        }
+
+        .steps li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 35px;
+            height: 35px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            margin: 1rem 0;
+            border-left: 4px solid;
+        }
+
+        .alert-info {
+            background: #e3f2fd;
+            border-color: var(--primary-color);
+            color: #0d47a1;
+        }
+
+        .links {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .lang-toggle {
+                position: static;
+                margin-top: 1rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="lang-toggle" onclick="toggleLanguage()">English / 中文</button>
+        <h1>KrakenD API Gateway</h1>
+        <p id="header-subtitle">高性能 API 网关 | High-Performance API Gateway</p>
+    </div>
+
+    <div class="container">
+        <!-- Chinese Content -->
+        <div id="content-zh">
+            <div class="card">
+                <h2>欢迎使用 KrakenD</h2>
+                <p>KrakenD 是一个高性能、无状态的 API 网关,专为微服务架构设计。通过 Lazycat 平台,您可以轻松部署和管理 KrakenD,无需复杂的环境配置。</p>
+                <p style="margin-top: 1rem;">本应用基于 KrakenD Community Edition,提供了开箱即用的配置和部署方案。</p>
+                <div class="alert alert-info" style="margin-top: 1.5rem;">
+                    <strong>🚀 快速部署</strong><br>
+                    通过 <a href="https://lazycat.cloud" target="_blank" style="color: var(--primary-color); font-weight: 600;">Lazycat 平台</a> 可以一键部署 KrakenD,无需手动配置环境。
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>主要功能</h2>
+                <div class="features-grid">
+                    <div class="feature-item">
+                        <strong>⚡ 高性能路由</strong>
+                        <p>基于 Go 语言构建,提供毫秒级的响应速度</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🔗 API 聚合</strong>
+                        <p>将多个后端服务聚合为单一端点,减少客户端请求次数</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🚦 速率限制</strong>
+                        <p>内置限流功能,保护后端服务免受过载影响</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🔐 身份验证</strong>
+                        <p>支持 JWT、OAuth2 等多种认证方式</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🔄 数据转换</strong>
+                        <p>灵活的请求/响应数据转换和过滤</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>⚖️ 负载均衡</strong>
+                        <p>自动在多个后端服务之间分配流量</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>💚 健康检查</strong>
+                        <p>实时监控后端服务的可用性</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>📋 声明式配置</strong>
+                        <p>通过 JSON 配置文件管理所有网关行为</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>快速开始</h2>
+
+                <h3>访问 KrakenD</h3>
+                <p>部署完成后,您可以通过以下地址访问 KrakenD:</p>
+                <div class="command-block"><code>健康检: https://<span class="domain-ref"></span>/__health</code></div>
+
+                <h3>配置文件位置</h3>
+                <p>KrakenD 的主要配置文件:</p>
+                <ul style="margin: 1rem 0; padding-left: 2rem;">
+                    <li>容器内路径: <code>/etc/krakend/krakend.json</code></li>
+                    <li>宿主机路径: <code>/data/appvar/cloud.lazycat.app.liu.krakend/config/krakend.json</code></li>
+                </ul>
+                <p style="margin-top: 1rem;">修改配置文件后,需要重启容器使配置生效。</p>
+
+                <h3>配置说明</h3>
+                <p>配置文件中可以自定义以下内容:</p>
+                <table class="info-table">
+                    <thead>
+                        <tr>
+                            <th>配置项</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge badge-primary">endpoints</span></td>
+                            <td>端点路由配置</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">backend</span></td>
+                            <td>后端服务地址配置</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">rate_limit</span></td>
+                            <td>速率限制规则</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">auth</span></td>
+                            <td>认证和授权设置</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">middleware</span></td>
+                            <td>中间件和插件配置</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>测试示例端点</h3>
+                <p>默认配置中包含一个示例端点 <code>/example/posts</code>,它会代理到 <a href="https://jsonplaceholder.typicode.com/posts" target="_blank" style="color: var(--primary-color); font-weight: 600;"><code>https://jsonplaceholder.typicode.com/posts</code></a>:</p>
+                <div class="command-block"><code># 访问示例端点
+curl https://<span class="domain-ref"></span>/example/posts
+
+# 返回结果(JSON格式的文章列表)
+[
+  {
+    "userId": 1,
+    "id": 1,
+    "title": "sunt aut facere...",
+    "body": "quia et suscipit..."
+  },
+  ...
+]</code></div>
+                <p style="margin-top: 1rem;">这个示例展示了 KrakenD 如何作为反向代理,将外部 API 转发给客户端。</p>
+            </div>
+
+            <div class="card">
+                <h2>配置示例</h2>
+
+                <h3>示例端点配置解析</h3>
+                <p>默认配置中的 <code>/example/posts</code> 端点配置如下:</p>
+                <div class="command-block"><code>{
+  "endpoint": "/example/posts",  # 客户端访问的路径
+  "method": "GET",                # 允许的HTTP方法
+  "output_encoding": "no-op",     # 不修改响应内容
+  "backend": [
+    {
+      "host": ["https://jsonplaceholder.typicode.com"],
+      "url_pattern": "/posts",    # 后端实际的路径
+      "encoding": "no-op"         # 不修改请求内容
+    }
+  ]
+}</code></div>
+                <p style="margin-top: 1rem;">当访问 <code>https://<span class="domain-ref"></span>/example/posts</code> 时,KrakenD 会请求 <a href="https://jsonplaceholder.typicode.com/posts" target="_blank" style="color: var(--primary-color); font-weight: 600;"><code>https://jsonplaceholder.typicode.com/posts</code></a> 并返回结果。</p>
+
+                <h3>添加自定义端点</h3>
+                <p>您可以参考示例配置,添加自己的端点:</p>
+                <div class="command-block"><code>{
+  "endpoint": "/api/users",
+  "method": "GET",
+  "backend": [
+    {
+      "host": ["http://your-backend-service:8080"],
+      "url_pattern": "/users"
+    }
+  ]
+}</code></div>
+
+                <h3>高级功能配置</h3>
+                <p>KrakenD 支持丰富的高级功能,例如:</p>
+                <ul style="margin: 1rem 0; padding-left: 2rem;">
+                    <li><strong>速率限制:</strong> 使用 <code>qos/ratelimit/router</code> 配置限流规则</li>
+                    <li><strong>JWT 验证:</strong> 使用 <code>auth/validator</code> 验证 JWT 令牌</li>
+                    <li><strong>API 聚合:</strong> 在一个端点中配置多个 backend,合并响应</li>
+                    <li><strong>响应转换:</strong> 使用 <code>modifier/martian</code> 修改响应内容</li>
+                    <li><strong>缓存:</strong> 使用 <code>qos/http-cache</code> 缓存响应</li>
+                </ul>
+                <p style="margin-top: 1rem;">更多高级配置请参考 <a href="https://www.krakend.io/docs/" target="_blank" style="color: var(--primary-color); font-weight: 600;">KrakenD 官方文档</a>。</p>
+            </div>
+
+            <div class="card">
+                <h2>相关链接</h2>
+                <div class="links">
+                    <a href="https://www.krakend.io/" target="_blank" class="btn-primary">KrakenD 官方网站</a>
+                    <a href="https://www.krakend.io/docs/" target="_blank" class="btn-primary">官方文档</a>
+                    <a href="https://github.com/krakend/krakend-ce" target="_blank" class="btn-primary">GitHub 仓库</a>
+                    <a href="https://lazycat.cloud" target="_blank" class="btn-primary">Lazycat 平台</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>版权说明</h2>
+                <p>本应用配置和打包: Apache License 2.0</p>
+                <p>KrakenD 软件本身: Apache License 2.0</p>
+                <p style="margin-top: 1rem; color: #666;">Copyright (c) 2025 Lazycat Apps</p>
+            </div>
+        </div>
+
+        <!-- English Content -->
+        <div id="content-en" class="hidden">
+            <div class="card">
+                <h2>Welcome to KrakenD</h2>
+                <p>KrakenD is a high-performance, stateless API Gateway designed for microservices architecture. Through Lazycat Platform, you can easily deploy and manage KrakenD without complex environment configuration.</p>
+                <p style="margin-top: 1rem;">This application is based on KrakenD Community Edition, providing an out-of-the-box configuration and deployment solution.</p>
+                <div class="alert alert-info" style="margin-top: 1.5rem;">
+                    <strong>🚀 Quick Deployment</strong><br>
+                    Deploy KrakenD with one click through <a href="https://lazycat.cloud" target="_blank" style="color: var(--primary-color); font-weight: 600;">Lazycat Platform</a>, no manual environment configuration required.
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Key Features</h2>
+                <div class="features-grid">
+                    <div class="feature-item">
+                        <strong>⚡ High-Performance Routing</strong>
+                        <p>Built with Go, providing millisecond-level response times</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🔗 API Aggregation</strong>
+                        <p>Aggregate multiple backend services into a single endpoint, reducing client requests</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🚦 Rate Limiting</strong>
+                        <p>Built-in throttling to protect backend services from overload</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🔐 Authentication</strong>
+                        <p>Support for JWT, OAuth2, and other authentication methods</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>🔄 Data Transformation</strong>
+                        <p>Flexible request/response data transformation and filtering</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>⚖️ Load Balancing</strong>
+                        <p>Automatically distribute traffic across multiple backend services</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>💚 Health Checks</strong>
+                        <p>Real-time monitoring of backend service availability</p>
+                    </div>
+                    <div class="feature-item">
+                        <strong>📋 Declarative Configuration</strong>
+                        <p>Manage all gateway behavior through JSON configuration files</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Quick Start</h2>
+
+                <h3>Access KrakenD</h3>
+                <p>After deployment, you can access KrakenD through the following address:</p>
+                <div class="command-block"><code>Health Check: https://<span class="domain-ref"></span>/__health</code></div>
+
+                <h3>Configuration File Location</h3>
+                <p>KrakenD's main configuration file:</p>
+                <ul style="margin: 1rem 0; padding-left: 2rem;">
+                    <li>Container path: <code>/etc/krakend/krakend.json</code></li>
+                    <li>Host path: <code>/data/appvar/cloud.lazycat.app.liu.krakend/config/krakend.json</code></li>
+                </ul>
+                <p style="margin-top: 1rem;">After modifying the configuration file, you need to restart the container for the changes to take effect.</p>
+
+                <h3>Configuration Description</h3>
+                <p>You can customize the following in the configuration file:</p>
+                <table class="info-table">
+                    <thead>
+                        <tr>
+                            <th>Configuration</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge badge-primary">endpoints</span></td>
+                            <td>Endpoint routing configuration</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">backend</span></td>
+                            <td>Backend service address configuration</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">rate_limit</span></td>
+                            <td>Rate limiting rules</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">auth</span></td>
+                            <td>Authentication and authorization settings</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge badge-primary">middleware</span></td>
+                            <td>Middleware and plugin configuration</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>Test Example Endpoint</h3>
+                <p>The default configuration includes an example endpoint <code>/example/posts</code> that proxies to <a href="https://jsonplaceholder.typicode.com/posts" target="_blank" style="color: var(--primary-color); font-weight: 600;"><code>https://jsonplaceholder.typicode.com/posts</code></a>:</p>
+                <div class="command-block"><code># Access the example endpoint
+curl https://<span class="domain-ref"></span>/example/posts
+
+# Response (JSON array of posts)
+[
+  {
+    "userId": 1,
+    "id": 1,
+    "title": "sunt aut facere...",
+    "body": "quia et suscipit..."
+  },
+  ...
+]</code></div>
+                <p style="margin-top: 1rem;">This example demonstrates how KrakenD acts as a reverse proxy, forwarding external APIs to clients.</p>
+            </div>
+
+            <div class="card">
+                <h2>Configuration Examples</h2>
+
+                <h3>Example Endpoint Configuration</h3>
+                <p>The <code>/example/posts</code> endpoint in the default configuration:</p>
+                <div class="command-block"><code>{
+  "endpoint": "/example/posts",  # Client-facing path
+  "method": "GET",                # Allowed HTTP method
+  "output_encoding": "no-op",     # Don't modify response
+  "backend": [
+    {
+      "host": ["https://jsonplaceholder.typicode.com"],
+      "url_pattern": "/posts",    # Actual backend path
+      "encoding": "no-op"         # Don't modify request
+    }
+  ]
+}</code></div>
+                <p style="margin-top: 1rem;">When you access <code>https://<span class="domain-ref"></span>/example/posts</code>, KrakenD requests <a href="https://jsonplaceholder.typicode.com/posts" target="_blank" style="color: var(--primary-color); font-weight: 600;"><code>https://jsonplaceholder.typicode.com/posts</code></a> and returns the result.</p>
+
+                <h3>Add Custom Endpoint</h3>
+                <p>You can add your own endpoints following the example configuration:</p>
+                <div class="command-block"><code>{
+  "endpoint": "/api/users",
+  "method": "GET",
+  "backend": [
+    {
+      "host": ["http://your-backend-service:8080"],
+      "url_pattern": "/users"
+    }
+  ]
+}</code></div>
+
+                <h3>Advanced Features</h3>
+                <p>KrakenD supports rich advanced features, such as:</p>
+                <ul style="margin: 1rem 0; padding-left: 2rem;">
+                    <li><strong>Rate Limiting:</strong> Use <code>qos/ratelimit/router</code> to configure rate limiting rules</li>
+                    <li><strong>JWT Validation:</strong> Use <code>auth/validator</code> to validate JWT tokens</li>
+                    <li><strong>API Aggregation:</strong> Configure multiple backends in one endpoint to merge responses</li>
+                    <li><strong>Response Transformation:</strong> Use <code>modifier/martian</code> to modify response content</li>
+                    <li><strong>Caching:</strong> Use <code>qos/http-cache</code> to cache responses</li>
+                </ul>
+                <p style="margin-top: 1rem;">For more advanced configurations, please refer to the <a href="https://www.krakend.io/docs/" target="_blank" style="color: var(--primary-color); font-weight: 600;">KrakenD Official Documentation</a>.</p>
+            </div>
+
+            <div class="card">
+                <h2>Related Links</h2>
+                <div class="links">
+                    <a href="https://www.krakend.io/" target="_blank" class="btn-primary">KrakenD Official</a>
+                    <a href="https://www.krakend.io/docs/" target="_blank" class="btn-primary">Documentation</a>
+                    <a href="https://github.com/krakend/krakend-ce" target="_blank" class="btn-primary">GitHub</a>
+                    <a href="https://lazycat.cloud" target="_blank" class="btn-primary">Lazycat Platform</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>License</h2>
+                <p>Application configuration and packaging: Apache License 2.0</p>
+                <p>KrakenD software: Apache License 2.0</p>
+                <p style="margin-top: 1rem; color: #666;">Copyright (c) 2025 Lazycat Apps</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleLanguage() {
+            const zhContent = document.getElementById('content-zh');
+            const enContent = document.getElementById('content-en');
+            zhContent.classList.toggle('hidden');
+            enContent.classList.toggle('hidden');
+        }
+
+        function updateDomainReferences() {
+            const currentDomain = window.location.hostname;
+            const port = window.location.port;
+            const domainWithPort = port ? `${currentDomain}:${port}` : currentDomain;
+
+            const domainRefs = document.querySelectorAll('.domain-ref');
+            domainRefs.forEach(ref => {
+                ref.textContent = domainWithPort;
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', updateDomainReferences);
+    </script>
+</body>
+</html>

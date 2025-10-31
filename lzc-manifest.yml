@@ -1,0 +1,147 @@
+package: cloud.lazycat.app.liu.krakend
+version: 2.12.0
+
+name: KrakenD
+keywords: api,gateway,krakend,microservices,rest,api-gateway,high-performance
+description: KrakenD API Gateway - 高性能、无状态的 API 网关
+
+locales:
+  zh:
+    name: KrakenD API 网关
+    description: |
+      KrakenD 是一个高性能、无状态、声明式的 API 网关，使用 Go 语言编写。它提供了强大的 API 聚合、转换和路由功能。
+
+      **功能特点：**
+      - 高性能的 API 网关服务
+      - 支持 API 聚合和转换
+      - 声明式配置，易于管理
+      - 支持限流、熔断等功能
+      - 无状态设计，易于扩展
+
+      **使用说明：**
+      1. 安装后应用会自动启动 KrakenD 服务
+      2. 主配置文件位于容器内 `/lzcapp/var/config/krakend.json`，对应宿主机路径 `/data/appvar/cloud.lazycat.app.liu.krakend/config/krakend.json`
+      3. 默认提供两个示例端点：
+         - `/` - 显示静态概览页面
+         - `/example/posts` - 代理到 JSONPlaceholder API
+      4. 修改配置文件后需要重启服务才能生效
+      5. 访问 https://krakend.{box-name}.heiyu.space 即可使用 API 网关服务
+
+      **配置说明：**
+      - 支持 API 端点路由配置
+      - 支持多后端聚合
+      - 支持请求/响应转换
+      - 支持自定义响应头
+      - 详细配置请参考官方文档
+
+      **配置文档：** https://www.krakend.io/docs/configuration/structure/
+      **官方网站：** https://www.krakend.io/
+      **仓库地址：** https://github.com/lazycatapps/krakend.git
+
+  en:
+    name: KrakenD API Gateway
+    description: |
+      KrakenD is a high-performance, stateless, declarative API Gateway written in Go. It provides powerful API aggregation, transformation and routing capabilities.
+
+      **Features:**
+      - High-performance API gateway service
+      - API aggregation and transformation support
+      - Declarative configuration, easy to manage
+      - Rate limiting, circuit breaker and more
+      - Stateless design, easy to scale
+
+      **Usage Instructions:**
+      1. KrakenD service will start automatically after installation
+      2. Main configuration file is located at `/lzcapp/var/config/krakend.json` in container, which maps to `/data/appvar/cloud.lazycat.app.liu.krakend/config/krakend.json` on host
+      3. Two example endpoints provided by default:
+         - `/` - Displays static overview page
+         - `/example/posts` - Proxies to JSONPlaceholder API
+      4. Service restart is required after modifying the configuration file
+      5. Access https://krakend.{box-name}.heiyu.space to use the API gateway service
+
+      **Configuration:**
+      - API endpoint routing configuration
+      - Multiple backend aggregation support
+      - Request/response transformation
+      - Custom response headers
+      - For detailed configuration, refer to official documentation
+
+      **Configuration Docs:** https://www.krakend.io/docs/configuration/structure/
+      **Official Website:** https://www.krakend.io/
+      **Repository:** https://github.com/lazycatapps/krakend.git
+
+license: https://www.apache.org/licenses/LICENSE-2.0
+homepage: https://github.com/krakend/krakend-ce
+author: liu
+
+application:
+  background_task: true
+  subdomain: krakend
+  routes:
+    - /=http://krakend:8080/         # 反向代理到 krakend 服务
+    - /krakend-static-overview=file:///lzcapp/pkg/content/  # 静态文件服务
+
+  # TCP/UDP 服务配置
+  ingress:
+    - protocol: tcp                       # 协议类型 (tcp/udp)
+      port: 8080                            # 目标端口号 (留空则使用入站端口)
+      service: krakend                        # 服务容器名称 (留空则为 app)
+      description: krakend 服务               # 服务描述
+      publish_port: "81"                # 入站端口号 (支持 "1000-50000" 范围)
+      send_port_info: false               # 发送 uint16 端口信息 (little endian)
+      yes_i_want_80_443: false            # 允许 80/443 流量 (绕过系统鉴权,慎用!)
+
+  depends_on:
+    - krakend
+  multi_instance: false
+
+  # 健康检测 (开发阶段可设 disable)
+  health_check:
+    test_url: http://krakend:8080/__health    # HTTP URL 检测 (application 专用)
+    start_period: 60s                    # 启动等待时间
+    disable: false                       # 禁用健康检测
+
+  public_path:
+    - /                         # 无需登录即可访问
+
+services:
+  krakend:
+    # lzc-cli appstore copy-image krakend:2.12
+    image: registry.lazycat.cloud/liu/library/krakend:bbcea20d47007d2f
+    binds:
+      - /lzcapp/var/config:/etc/krakend
+    depends_on:
+      - init-config
+
+  init-config:
+    # lzc-cli appstore copy-image alpine:latest
+    image: registry.lazycat.cloud/liu/library/alpine:fa375aa75442b364
+    setup_script: |
+      CONFIG_DIR="/config"
+      DEFAULT_DIR="/lzcapp/pkg/content/config"
+      if [ ! -f /config/krakend.json ]; then
+        echo "No existing Master config found, copying default config."
+        mkdir -p /config
+        cp -f "${DEFAULT_DIR}/krakend.json" "${CONFIG_DIR}/krakend.json"
+      else
+        echo "Existing config found, skipping copy."
+        cat /config/krakend.json
+      fi
+
+      # Create a marker file to indicate initialization is complete
+      touch /tmp/init-complete
+
+      sleep infinity
+    binds:
+      - /lzcapp/var/config:/config
+    health_check:
+      test:
+        - CMD
+        - test
+        - -f
+        - /tmp/init-complete
+
+unsupported_platforms:
+  - ios
+  - android
+  - tvos

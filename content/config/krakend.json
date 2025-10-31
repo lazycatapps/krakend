@@ -1,0 +1,48 @@
+{
+  "$schema": "https://www.krakend.io/schema/v2.5/krakend.json",
+  "version": 3,
+  "name": "Minimal KrakenD Gateway",
+  "port": 8080,
+  "endpoints": [
+    {
+      "endpoint": "/",
+      "method": "GET",
+      "input_headers": [
+        "Host"
+      ],
+      "output_encoding": "no-op",
+      "backend": [
+        {
+          "host": [
+            "http://app"
+          ],
+          "url_pattern": "/krakend-static-overview",
+          "encoding": "no-op"
+        }
+      ],
+      "extra_config": {
+        "router/response": {
+          "headers": {
+            "Content-Type": [
+              "text/html; charset=utf-8"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/example/posts",
+      "method": "GET",
+      "output_encoding": "no-op",
+      "backend": [
+        {
+          "host": [
+            "https://jsonplaceholder.typicode.com"
+          ],
+          "url_pattern": "/posts",
+          "encoding": "no-op"
+        }
+      ]
+    }
+  ]
+}
